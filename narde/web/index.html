@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long Narde AI</title>
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" class="logo" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="6"/><circle cx="11" cy="11" r="2.6"/><circle cx="21" cy="21" r="2.6"/><circle cx="21" cy="11" r="2.6"/><circle cx="11" cy="21" r="2.6"/></svg>
+    <div>
+      <div class="brand-title">Long Narde AI</div>
+      <div class="brand-sub">Expectiminimax · Pruning · Monte Carlo Tree Search</div>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="play" role="tab">Play</button>
+    <button class="tab" data-tab="compare" role="tab">Compare</button>
+    <button class="tab" data-tab="arena" role="tab">AI vs AI</button>
+    <button class="tab" data-tab="benchmark" role="tab">Benchmark</button>
+    <button class="tab" data-tab="learn" role="tab">Learn</button>
+  </nav>
+</header>
+
+<main>
+
+<section id="tab-play" class="tabpanel active">
+  <div class="play-grid">
+    <div class="col-board">
+      <div class="card board-card">
+        <div class="players-bar" id="play-players"></div>
+        <div id="play-board" class="board-wrap"></div>
+        <div class="controls">
+          <div class="dice-area" id="play-dice"></div>
+          <div class="status" id="play-status">Start a new game to begin.</div>
+          <div class="btn-row">
+            <button id="btn-roll" class="btn primary">Roll dice</button>
+            <button id="btn-ai" class="btn primary">AI move</button>
+            <button id="btn-undo" class="btn">Undo step</button>
+            <button id="btn-reset" class="btn">Reset turn</button>
+            <button id="btn-confirm" class="btn success">Confirm move</button>
+            <button id="btn-hint" class="btn ghost" title="Ask an AI what it would play here">Hint</button>
+            <button id="btn-new" class="btn ghost">New game…</button>
+          </div>
+          <div class="legal-moves" id="play-legal"></div>
+          <div class="progress hidden" id="play-progress"><div class="bar"></div><span></span><button class="btn tiny" id="btn-cancel-ai">Cancel</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-side">
+      <div class="card">
+        <div class="subtabs" data-group="side">
+          <button class="subtab active" data-sub="analysis">AI decision</button>
+          <button class="subtab" data-sub="rules">Rules</button>
+          <button class="subtab" data-sub="log">Game log</button>
+          <button class="subtab" data-sub="position">Position</button>
+        </div>
+        <div class="subpanel active" data-sub="analysis" id="play-analysis">
+          <p class="muted">When an AI moves (or you press <b>Hint</b>), this panel explains how the move was chosen: candidate moves, their values, the search tree and search statistics.</p>
+        </div>
+        <div class="subpanel" data-sub="rules" id="play-rules"></div>
+        <div class="subpanel" data-sub="log" id="play-log"></div>
+        <div class="subpanel" data-sub="position" id="play-position"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-compare" class="tabpanel">
+  <div class="intro">
+    <h2>Same position, same roll, different algorithms</h2>
+    <p>Generate a position, fix the dice, and every selected algorithm receives exactly that board and roll. Their choices, confidence, time and work are shown side by side, with an explanation built from the numbers.</p>
+  </div>
+  <div class="compare-grid">
+    <div class="card">
+      <h3>1 · Position</h3>
+      <div class="form-row">
+        <label>Game phase <select id="cmp-phase"><option value="opening">Opening</option><option value="middlegame" selected>Middlegame</option><option value="endgame">Endgame</option></select></label>
+        <label>Seed <input id="cmp-seed" type="number" value="1" min="0"></label>
+        <button class="btn" id="cmp-random">Random position</button>
+      </div>
+      <div id="cmp-board" class="board-wrap small"></div>
+      <div class="form-row">
+        <label>Dice <select id="cmp-d1"></select> <select id="cmp-d2"></select></label>
+        <button class="btn" id="cmp-roll">Roll</button>
+        <span class="muted" id="cmp-info"></span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>2 · Algorithms</h3>
+      <div id="cmp-algos" class="algo-list"></div>
+      <div class="form-row">
+        <label>MCTS seed <input id="cmp-mseed" type="number" value="0" min="0"></label>
+        <button class="btn primary" id="cmp-run">Run comparison</button>
+      </div>
+      <div class="progress hidden" id="cmp-progress"><div class="bar"></div><span></span><button class="btn tiny" id="cmp-cancel">Cancel</button></div>
+      <div id="cmp-pruning"></div>
+    </div>
+  </div>
+  <div id="cmp-results" class="cmp-results"></div>
+  <div id="cmp-explain" class="card hidden"></div>
+  <div id="cmp-detail"></div>
+</section>
+
+<section id="tab-arena" class="tabpanel">
+  <div class="intro">
+    <h2>AI vs AI — repeated games</h2>
+    <p>Games are played in pairs: both games of a pair use the <b>same dice sequence</b> and the agents <b>swap colours</b>, so neither gets the first-move advantage or luckier dice. Win rates come with 95% confidence intervals.</p>
+  </div>
+  <div class="arena-grid">
+    <div class="card"><h3>Agent A</h3><div id="arena-a"></div></div>
+    <div class="card"><h3>Agent B</h3><div id="arena-b"></div></div>
+    <div class="card">
+      <h3>Experiment</h3>
+      <div class="form-col">
+        <label>Number of games <input id="arena-games" type="number" value="10" min="1" max="500"></label>
+        <label>Seed <input id="arena-seed" type="number" value="1" min="0"></label>
+        <label class="check"><input id="arena-pruning" type="checkbox" checked> Measure pruning efficiency on identical positions (re-searches every expectiminimax position with the other variant)</label>
+        <div class="btn-row"><button class="btn primary" id="arena-run">Start</button><button class="btn" id="arena-cancel">Cancel</button></div>
+        <div id="arena-estimate" class="muted small"></div>
+      </div>
+    </div>
+  </div>
+  <div class="progress hidden" id="arena-progress"><div class="bar"></div><span></span></div>
+  <div id="arena-results"></div>
+</section>
+
+<section id="tab-benchmark" class="tabpanel">
+  <div class="intro">
+    <h2>Benchmark on shared test instances</h2>
+    <p>Every algorithm is run on the same reproducible suite of positions (opening, middlegame, endgame) with the same rolls. Metrics: time (ms), work (nodes / simulations), decision loss against an exact reference search, pruning efficiency and agreement.</p>
+  </div>
+  <div class="arena-grid">
+    <div class="card"><h3>Algorithms</h3><div id="bench-algos" class="algo-list"></div></div>
+    <div class="card">
+      <h3>Test suite</h3>
+      <div class="form-col">
+        <label>Instances per phase <input id="bench-per" type="number" value="12" min="1" max="30"> <span class="muted">(× 3 phases)</span></label>
+        <label>Suite seed <input id="bench-seed" type="number" value="2024"></label>
+        <label>Reference depth <select id="bench-ref"><option value="0">none</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3 (slow)</option></select></label>
+        <div class="btn-row"><button class="btn primary" id="bench-run">Run benchmark</button><button class="btn" id="bench-cancel">Cancel</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>About the reference</h3>
+      <p class="small">The <b>decision loss</b> of a move is how much worse it is than the best move according to a plain expectiminimax search at the reference depth (which computes the exact value of every root move). It is 0 when the algorithm picks the reference's best move. An algorithm identical to the reference trivially scores 0, so read it as <i>agreement with a deeper/exhaustive look</i>, not absolute truth.</p>
+    </div>
+  </div>
+  <div class="progress hidden" id="bench-progress"><div class="bar"></div><span></span></div>
+  <div id="bench-results"></div>
+</section>
+
+<section id="tab-learn" class="tabpanel">
+  <div id="learn-content" class="learn"></div>
+</section>
+</main>
+
+<dialog id="dlg-new">
+  <form method="dialog" class="dlg" novalidate>
+    <h2>New game</h2>
+    <div class="dlg-grid">
+      <div><h3><span class="chip white"></span>White</h3><div id="new-white"></div></div>
+      <div><h3><span class="chip black"></span>Black</h3><div id="new-black"></div></div>
+    </div>
+    <div class="form-row">
+      <label>Dice seed (optional) <input id="new-seed" type="number" placeholder="random"></label>
+      <label class="check"><input id="new-autoplay" type="checkbox" checked> Let AI players move automatically</label>
+    </div>
+    <div class="btn-row right">
+      <button value="cancel" class="btn">Cancel</button>
+      <button value="ok" class="btn primary" id="new-ok">Start game</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>
